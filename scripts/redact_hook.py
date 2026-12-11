@@ -12,7 +12,6 @@ Handles:
 
 from __future__ import annotations
 
-import glob as _glob
 import json
 import os
 import re
@@ -288,99 +287,6 @@ def _same_file(a: Path, b: Path) -> bool:
         return False
 
 
-_GLOB_CHARS_RE = re.compile(r"[*?\[]")
-_PATH_TOKEN_RE = re.compile(r"[^\s;&|<>()`]+")
-MAX_GLOB_MATCHES = 256
-MAX_PATH_BASES = 8  # cwd + up to 7 directories named in the command (bounds token x base expansion)
-_DOTGLOB_RE = re.compile(r"\bdotglob\b|\bGLOB_DOTS\b|\bglob_dots\b", re.IGNORECASE)
-_URL_TOKEN_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
-
-
-_VAR_RE = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
-
-
-def _expand_vars(text: str, env: Dict[str, str]) -> str:
-    return _VAR_RE.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), text)
-
-
-def _expand_command_paths(cmd: str, cwd: Optional[str]) -> List[Path]:
-    """Best-effort list of filesystem paths a shell command may touch.
-
-    Strips quotes/backslashes, expands `~` and `$VARS` (hook env plus in-command assignments), expands globs,
-    and resolves relative paths against the cwd plus any directory mentioned earlier (e.g. after `cd`).
-    Globs follow default bash/zsh semantics: `*` does not match dotfiles unless the command enables
-    `dotglob` / `GLOB_DOTS` (a `.`-prefixed pattern like `.e*` still matches `.env`).
-    This is defense in depth: command substitution or runtime-decoded paths can still evade it.
-    """
-    normalized = re.sub(r"[\"'\\]", "", cmd)
-    # Honor simple in-command assignments (`HOME=/x; cat $HOME/...`, `export D=...`).
-    env = dict(os.environ)
-    for name, val in re.findall(r"(?:^|[\s;&|(])(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=([^\s;&|<>()`]*)", normalized):
-        env[name] = _expand_vars(val, env)
-    bases: List[Path] = [Path(cwd)] if cwd else [Path.cwd()]
-    glob_kw: Dict[str, Any] = {}
-    if _DOTGLOB_RE.search(normalized) and sys.version_info >= (3, 11):
-        glob_kw["include_hidden"] = True
-    out: List[Path] = []
-    seen = set()
-
-    def _add(p: Path) -> None:
-        try:
-            rp = p.resolve()
-        except (OSError, RuntimeError):
-            rp = p
-        key = str(rp)
-        if key in seen:
-            return
-        seen.add(key)
-        out.append(rp)
-        if len(bases) < MAX_PATH_BASES and rp not in bases and rp.is_dir():
-            bases.append(rp)
-
-    for raw in _PATH_TOKEN_RE.findall(normalized):
-        # `--file=path` / `KEY=path` forms
-        for tok in {raw, raw.split("=", 1)[-1]}:
-            if not tok or tok.startswith("-") or _URL_TOKEN_RE.match(tok):
-                continue
-            tok = _expand_vars(tok, env)
-            if tok == "~" or tok.startswith("~/"):
-                tok = env.get("HOME", os.path.expanduser("~")) + tok[1:]
-            elif tok.startswith("~"):
-                tok = os.path.expanduser(tok)
-            candidates = [Path(tok)] if tok.startswith("/") else [b / tok for b in list(bases)]
-            for cand in candidates:
-                if _GLOB_CHARS_RE.search(str(cand)):
-                    for i, m in enumerate(_glob.iglob(str(cand), **glob_kw)):
-                        if i >= MAX_GLOB_MATCHES:
-                            break
-                        _add(Path(m))
-                elif cand.exists():
-                    _add(cand)
-    return out
-
-
-def _command_touches_data_dir(paths: List[Path], data_dir: Path) -> bool:
-    try:
-        resolved_data = data_dir.resolve()
-    except OSError:
-        resolved_data = data_dir
-    protected = [resolved_data / n for n in ("vault.json", ".ner_cache.json", "config.json")]
-    for p in paths:
-        if p == resolved_data or resolved_data in p.parents:
-            return True
-        # A parent directory alone (e.g. `cd ~`) is fine; only flag the data dir or its files.
-        if any(_same_file(p, prot) for prot in protected):
-            return True
-    return False
-
-
-_SENSITIVE_FILE_PAT = re.compile(_SENSITIVE_FILE_RE)
-
-
-def _command_touches_sensitive_file(paths: List[Path]) -> bool:
-    return any(_SENSITIVE_FILE_PAT.search(str(p)) for p in paths)
-
-
 def _check_protected_plugin_file(
     raw_path: Any,
     cwd: Optional[str],
@@ -627,14 +533,13 @@ def _is_mutating_cli_command(cmd: str) -> bool:
     return False
 
 
-def _is_secret_dump_command(cmd: str, data_dir: Path, paths: Optional[List[Path]] = None) -> bool:
+def _is_secret_dump_command(cmd: str, data_dir: Path) -> bool:
     if _is_safe_readonly_cli_command(cmd, data_dir):
         return False
     for pat in SECRET_CMD_PATTERNS:
         if pat.search(cmd):
             return True
-    # Catch globbed / quoted / $VAR forms (e.g. `cat .e*`) by checking expanded paths.
-    return _command_touches_sensitive_file(paths or [])
+    return False
 
 
 def _wrap_cmd_with_mask(
@@ -668,12 +573,7 @@ def _wrap_cmd_with_mask(
     )
 
 
-def _handle_pre_run_command(
-    args: Dict[str, Any],
-    vault: RedactVault,
-    cfg: Dict[str, Any],
-    cwd: Optional[str] = None,
-) -> Optional[Dict[str, Any]]:
+def _handle_pre_run_command(args: Dict[str, Any], vault: RedactVault, cfg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     cmd = args.get("CommandLine")
     if not isinstance(cmd, str) or not cmd.strip():
         return None
@@ -681,15 +581,13 @@ def _handle_pre_run_command(
     original_cmd_preview = cmd[:120]
     data_dir_str = str(vault.data_dir)
     is_safe_ro_cli = _is_safe_readonly_cli_command(cmd, vault.data_dir)
-    run_cwd = args.get("Cwd") if isinstance(args.get("Cwd"), str) else cwd
-    # Expand once; reused by the data-dir guard and the sensitive-file check below.
-    cmd_paths = [] if is_safe_ro_cli else _expand_command_paths(cmd, run_cwd)
+    # Literal checks only (guard rail for a cooperative agent, not a sandbox). Strip quotes and
+    # backslashes so trivially split spellings like `plugin_data/"secret-redact"` still match.
+    unquoted = re.sub(r"[\"'\\]", "", cmd)
 
     # 1. Hard-block any shell access to vault.json, plugin data dir, or redact_engine internals.
     if not is_safe_ro_cli and (
-        _PROTECTED_DATA_CMD_RE.search(cmd)
-        or (data_dir_str and data_dir_str in cmd)
-        or _command_touches_data_dir(cmd_paths, vault.data_dir)
+        _PROTECTED_DATA_CMD_RE.search(unquoted) or (data_dir_str and data_dir_str in unquoted)
     ):
         append_audit_event(
             vault.data_dir,
@@ -729,7 +627,7 @@ def _handle_pre_run_command(
         )
 
     is_daemon = bool(args.get("IsDaemon"))
-    is_secret_dump = cfg.get("block_secret_commands", True) and _is_secret_dump_command(cmd, vault.data_dir, cmd_paths)
+    is_secret_dump = cfg.get("block_secret_commands", True) and _is_secret_dump_command(cmd, vault.data_dir)
     secret_mode = str(cfg.get("secret_command_mode", "mask")).strip().lower()
 
     if is_secret_dump and (secret_mode == "block" or is_daemon):
@@ -841,7 +739,7 @@ def _handle_pre_tool_use(payload: Dict[str, Any], vault: RedactVault, cfg: Dict[
     if name == "edit_file":
         return _handle_pre_edit_file(args, cwd, vault)
     if name == "run_command":
-        return _handle_pre_run_command(args, vault, cfg, cwd)
+        return _handle_pre_run_command(args, vault, cfg)
     return None
 
 

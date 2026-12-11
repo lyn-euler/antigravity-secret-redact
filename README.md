@@ -1,114 +1,116 @@
 # Secret Redact — Antigravity Plugin
 
-一个零依赖、可直接分享安装的 **Google Antigravity Plugin**，用于在使用 **Antigravity 官方原生订阅模型** 时实现**本地双向脱敏与真值回写**：
+**English** | [简体中文](README.zh-CN.md)
 
-- **读文件脱敏（`PostToolUse` on `read_file`）**：自动识别 API Key、私钥、JWT、数据库密码、`.env` 敏感配置、自定义词等，替换为确定性占位符 `{{REDACTED:<KIND>:<8-hex>}}` 后再交给模型。
-- **写/改文件与命令自动还原（`PreToolUse` on `write_file` / `edit_file` / `run_command`）**：模型输出占位符时，在落盘或执行前于本地透明还原为真值；若检测到未知或被模型改坏的占位符，直接拒绝写入以防写坏文件。
-- **可视化审计面板（MCP App）**：内置原生面板（右侧辅助面板 `+` 菜单及左侧全局导航栏中的 **Secret Redact**），实时查看脱敏/回写/拦截记录、Vault 占位符元信息，以及可视化切换规则与自定义敏感词/白名单。
-- **聊天防呆拦截（`PreInvocation`）**：若你误将明文密钥直接粘贴到聊天框，在请求发给模型前自动拦截提醒。
-- **Shell 敏感读取保护**：默认对 `cat .env`、`printenv`、`env` 等敏感读取命令自动套脱敏管道（保留全部 Key 与非敏感项，仅脱敏敏感 Value 并记入审计），如需严格阻断可在 `config.json` 中设置 `"secret_command_mode": "block"`；普通命令零侵入，与 `rtk` 兼容。
+A zero-dependency, ready-to-share **Google Antigravity Plugin** for **local bidirectional secret redaction and transparent value restoration** when using native Antigravity models:
 
----
-
-## 环境要求
-
-- macOS / Linux（依赖标准库 `fcntl` 文件锁）
-- Google Antigravity（App `v2.39.0+` / CLI `1.5.20+`，支持 `PostToolUse.overwriteResult`）
-- Python 3.9+（仅使用标准库，零第三方依赖，无需编译）
+- **Redact on file read (`PostToolUse` on `read_file`)**: Automatically detects API keys, PEM private keys, JWTs, database passwords, `.env` secrets, webhook URLs, and custom sensitive terms, replacing them with deterministic placeholders `{{REDACTED:<KIND>:<8-hex>}}` before content reaches the model.
+- **Restore on write / edit / command (`PreToolUse` on `write_file` / `edit_file` / `run_command`)**: Transparently restores real values locally before writing to disk or running a command. Unknown or mangled placeholders are refused (`deny`) to prevent corrupting files.
+- **Visual Audit Dashboard (MCP App)**: Built-in native panel (available from the right auxiliary pane `+` menu and the left global sidebar as **Secret Redact**) for live redaction/restoration/block logs, safe Vault metadata inspection, and visual rule/word/allowlist management.
+- **User Prompt Guard (`PreInvocation`)**: Blocks chat messages if you accidentally paste a raw secret into the prompt box before it is sent to the model.
+- **Sensitive Shell Command Protection**: By default, sensitive dump commands (`cat .env`, `printenv`, `env`, `export -p`, etc.) are automatically piped through `redact_cli.py mask` (preserving all keys and non-sensitive values while redacting secret values and logging audit events). Set `"secret_command_mode": "block"` in `config.json` for strict blocking. Ordinary commands pass through untouched and stay compatible with `rtk`.
 
 ---
 
-## 安装方式（支持分享给他人）
+## Requirements
 
-### 方式 1：本地目录安装（推荐开发/内部分享）
+- macOS / Linux (uses Python stdlib `fcntl` file locking)
+- Google Antigravity (App `v2.39.0+` / CLI `1.5.20+`, with `PostToolUse.overwriteResult` support)
+- Python 3.9+ (standard library only, zero third-party dependencies, no build step)
 
-将整个插件目录复制或软链接到 Antigravity 全局插件目录：
+---
+
+## Installation
+
+### Option 1: Local Directory (Recommended for Development / Internal Sharing)
+
+Copy or symlink the plugin directory into Antigravity's global plugins folder:
 
 ```bash
-# 复制安装
+# Copy
 cp -R antigravity-secret-redact ~/.gemini/config/plugins/secret-redact
 
-# 或软链接安装（便于 git pull 更新）
+# Or symlink (easy git pull updates)
 ln -s /path/to/antigravity-secret-redact ~/.gemini/config/plugins/secret-redact
 ```
 
-### 方式 2：通过 Git 仓库分享给团队
+### Option 2: Share via Git Repository
 
-将本目录推送到 Git 仓库后，其他人可直接通过 Antigravity CLI 安装：
+Push this repository to Git so teammates can install it directly with the Antigravity CLI:
 
 ```bash
-agy plugin install <你的Git仓库地址>
+agy plugin install <your-git-repo-url>
 ```
 
-安装后在 Antigravity 的 **Customizations → Plugins** 中即可看到 **Secret Redact** 并一键开关（即时生效，无需重启）。
+Once installed, **Secret Redact** appears under **Customizations → Plugins** in Antigravity and can be toggled on/off live without restarting.
 
 ---
 
-## 常用配置与管理
+## Configuration & CLI Management
 
-插件持久化数据默认存放在 `$PLUGIN_DATA`（独立运行 CLI 时回退到 `~/.gemini/antigravity/plugin_data/secret-redact`），其中 `vault.json` 权限锁定为 `0600`。
+Persistent plugin data is stored in `$PLUGIN_DATA` (falling back to `~/.gemini/antigravity/plugin_data/secret-redact` when running the CLI standalone), with `vault.json` locked down to mode `0600`.
 
 ```bash
 CLI=~/.gemini/config/plugins/secret-redact/scripts/redact_cli.py
 
-# 查看当前配置和存储路径
+# Show active configuration and storage paths
 python3 "$CLI" config show
 
-# 生成默认 config.json（可参考 config.example.json 自定义）
+# Initialize default config.json (see config.example.json for all options)
 python3 "$CLI" config init
 
-# 开启邮箱 / 中国大陆手机号 PII 脱敏
+# Enable email / Chinese mobile phone PII redaction
 python3 "$CLI" config set redact_email true
 python3 "$CLI" config set redact_phone_cn true
 
-# 添加自定义敏感词（如内部域名、公司代号、固定密码）
+# Add a custom sensitive word (e.g. internal domain, codename, static password)
 python3 "$CLI" config add-word "internal.company.local"
 
-# 添加白名单（避免测试假 Key 误杀）
+# Add an allowlist entry (skip test/fixture false positives)
 python3 "$CLI" config allow "sk-test-fixture-"
 
-# 测试某个文件的脱敏效果（不会修改原文件）
+# Preview redaction on a local file (read-only, does not modify the file)
 python3 "$CLI" test .env
 
-# 查看已记录的占位符元信息（不打印明文） / 清空映射表并轮换盐值
+# List vaulted placeholder metadata (never prints raw secrets) / clear vault & rotate salt
 python3 "$CLI" vault list
 python3 "$CLI" vault clear
 ```
 
 ---
 
-## 可选：开启本地模型脱敏（ONNX NER / Ollama）
+## Optional: Local Model Semantic Redaction (ONNX NER / Ollama)
 
-除了零依赖的确定性规则外，插件支持叠加**本地小模型语义脱敏**（识别姓名、住址、身份证号、银行卡等），超时自动降级回规则脱敏，绝不阻塞工具调用：
+In addition to zero-dependency deterministic rules, you can optionally layer a **local small model** for semantic PII detection (person names, addresses, ID numbers, bank cards, etc.). Timeouts automatically fall back to deterministic rules without blocking tool execution.
 
-### 方式 A：使用附带的本地 ONNX NER 守护进程（推荐，CoreML / CPU）
+### Option A: Bundled Local ONNX NER Daemon (Recommended, CoreML / CPU)
 
 ```bash
-# 1. 在独立虚拟环境中安装 onnxruntime + gliner（不污染全局 Python）
+# 1. Install onnxruntime + gliner into an isolated venv (never pollutes global Python)
 bash ~/.gemini/config/plugins/secret-redact/scripts/setup_ner_daemon.sh
 
-# 2. 启动本地守护进程（仅监听 127.0.0.1:18421）
+# 2. Start the local daemon (binds strictly to 127.0.0.1:18421)
 ~/.gemini/antigravity/plugin_data/secret-redact/ner-venv/bin/python \
   ~/.gemini/config/plugins/secret-redact/scripts/ner_daemon.py --port 18421
 ```
-（也可不装任何依赖，直接用 `--backend heuristic` 试跑守护进程链路。）
+*(You can also try the daemon pipeline with zero dependencies via `--backend heuristic`.)*
 
-### 方式 B：复用本机 Ollama / LM Studio / MLX
+### Option B: Reuse Local Ollama / LM Studio / MLX
 
-打开 **Secret Redact 面板 → 规则设置 → 用本地模型查找**：
-1. 打开开关，将模式切换为 **Ollama / OpenAI 兼容端点**；
-2. 填写端点（如 `http://127.0.0.1:11434/v1/chat/completions`）和模型名（如 `qwen2.5:0.5b`）；
-3. 设置置信度阈值（默认 `0.8`），点击 **保存** 与 **测试连接** 即可。
+Open **Secret Redact panel → Settings → Local Model**:
+1. Enable the toggle and switch mode to **Ollama / OpenAI-compatible endpoint**;
+2. Set the endpoint (e.g. `http://127.0.0.1:11434/v1/chat/completions`) and model name (e.g. `qwen2.5:0.5b`);
+3. Set the confidence threshold (default `0.8`), then click **Save** and **Test Connection**.
 
 ---
 
-## 安全边界说明
+## Security Boundaries
 
-1. **Hook 为 Fail-Open 机制**：根据 Antigravity 当前 Hooks 规范，用户级 Hook 若发生超时或异常会放行原操作。请避免将 `skip_paths` 设得过宽或编写会回溯卡死的自定义正则。
-2. **动态输出盲区**：`PostToolUse` 拿不到原始工具返回值，因此仅能对 `read_file` 重新读取文件脱敏；MCP 工具返回值、浏览器截图、图片/PDF 等非文本读取不在本插件拦截范围内。
-3. **`run_command` 还原与 Shell 拦截边界**：
-   - `block_secret_commands`（配合 `secret_command_mode`: `"mask"` / `"block"`）属于防呆护栏而非强隔离沙箱（默认对常见的 `cat .env` / `printenv` / `env` 等自动脱敏输出，保留 Key、脱敏 Value）。
-   - 在 `run_command` 中自动还原占位符时，改写后的命令行会被记录到会话轨迹。输出会套脱敏管道，并按字面量擦除本次还原的值；但如果命令先把明文变形再输出（如 `| rev`、`| base64`、`| xxd`、截取子串），擦除无法识别，明文仍可能回流到模型上下文。需要传入真实密钥的命令，请只在可信的命令里使用占位符。
-   - 对 vault / config 所在数据目录的 Shell 访问，会在展开引号、`~`、`$VAR`（含命令内赋值）、glob 以及 `cd` 后的相对路径之后再判定；硬链接按 inode 比对。命令替换 `$(...)`、运行时解码（如 `echo ... | base64 -d | sh`）或脚本内部拼接路径仍可绕过，这一层是防呆护栏，不是隔离。
-4. **`wrap_commands` 选项**：默认 `false`（与 `rtk` 兼容）。如确需对 `run_command` 输出做脱敏管道包装，可运行 `config set wrap_commands true`（注意：可能与其它改写 `CommandLine` 的插件冲突）。
-5. **本地模型端点隔离**：`local_model_url` 默认仅允许本机回环地址（`127.0.0.1` / `localhost` / `::1`）并自动绕过系统 `HTTP_PROXY`，防止未脱敏文本经代理外泄；如需连接局域网服务，需显式在 `config.json` 中设置 `"local_model_allow_remote": true`。
+1. **Fail-Open Hook Behavior**: Per the Antigravity Hooks specification, user-level hooks that time out or crash allow the original tool call to proceed. Avoid overly broad `skip_paths` or catastrophically backtracking custom regexes.
+2. **Non-Text / Dynamic Output Blind Spots**: `PostToolUse` does not receive raw tool output, so it re-reads files only for `read_file`. MCP tool outputs, browser screenshots, and binary/image/PDF reads are outside this plugin's scope.
+3. **`run_command` Restoration & Shell Guard Boundaries**:
+   - `block_secret_commands` (with `secret_command_mode`: `"mask"` / `"block"` / `"off"`) is a guardrail against accidental leaks, not a hard sandbox. By default it masks stdout/stderr of common secret-reading commands (`cat .env`, `printenv`, `env`, etc.), preserving keys while redacting secret values.
+   - When placeholders are restored into `run_command`, the rewritten command line is recorded in the conversation trajectory. Output is piped through the redactor and literally scrubbed for the restored values, but if a command transforms the plaintext before printing (e.g. `| rev`, `| base64`, `| xxd`, substring slicing), scrubbing cannot recognize it and plaintext may still return to model context. Only pass placeholders into trusted commands.
+   - The threat model is **preventing accidental leaks by a cooperative agent**, not defending against an adversarial agent. Shell access to the plugin data directory is blocked by literal matching (`vault.json`, `plugin_data/secret-redact`, and the full data directory path after stripping quotes/backslashes); `read_file` / `write_file` / `edit_file` additionally compare inodes (`os.path.samefile`) to block hardlinks. Globs, shell variables, `$(...)`, runtime decoding, or paths constructed inside scripts can still bypass the shell layer; copied vault contents passing through redaction are still masked by the `VAULT_ENTRY` rule.
+4. **`wrap_commands` Option**: Defaults to `false` (for `rtk` compatibility). If you want all `run_command` outputs piped through the redactor, run `config set wrap_commands true` (note: may conflict with other `PreToolUse` command rewriters).
+5. **Local Model Endpoint Isolation**: `local_model_url` defaults to loopback addresses only (`127.0.0.1` / `localhost` / `::1`) and bypasses system `HTTP_PROXY` to prevent unredacted text from leaking through proxies. To connect to a LAN endpoint, explicitly set `"local_model_allow_remote": true` in `config.json`.

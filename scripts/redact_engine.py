@@ -1005,7 +1005,7 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
     mode = str(cfg.get("local_model_mode") or "ner").lower()
     url = str(cfg.get("local_model_url") or "").strip()
     if not url:
-        return {"ok": False, "mode": mode, "message": "未配置本地模型端点 URL"}
+        return {"ok": False, "mode": mode, "message": "Local model endpoint URL is not configured"}
     allow_remote = bool(cfg.get("local_model_allow_remote", False))
     t0 = time.time()
     try:
@@ -1021,7 +1021,7 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
                 "backend": data.get("backend", "ner"),
                 "model": data.get("model", ""),
                 "latencyMs": ms,
-                "message": f"已连接 · {data.get('backend', 'ner')} ({data.get('model', 'ready')}) · {ms}ms",
+                "message": f"Connected · {data.get('backend', 'ner')} ({data.get('model', 'ready')}) · {ms}ms",
             }
         # OpenAI-compatible probe: GET /v1/models
         models_url = re.sub(r"/chat/completions/?$", "/models", url)
@@ -1034,13 +1034,13 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
             "mode": mode,
             "model": cfg.get("local_model_name", ""),
             "latencyMs": ms,
-            "message": f"已连接 OpenAI 兼容端点 · {ms}ms",
+            "message": f"Connected to OpenAI-compatible endpoint · {ms}ms",
         }
     except Exception as exc:
         return {
             "ok": False,
             "mode": mode,
-            "message": f"未连接 ({exc})",
+            "message": f"Disconnected ({exc})",
         }
 
 

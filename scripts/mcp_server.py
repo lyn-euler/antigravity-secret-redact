@@ -150,7 +150,7 @@ def _handle_ner_action(action: str, data_dir: Path, backend: str = "auto") -> Tu
 
     if action == "install":
         if _read_pid(install_pid_file, expected_cmd="setup_ner_daemon.sh") is not None:
-            return "ONNX NER 环境正在安装中，请稍候。", _build_state(data_dir)
+            return "ONNX NER environment installation is already in progress.", _build_state(data_dir)
         setup_script = SCRIPT_DIR / "setup_ner_daemon.sh"
         env = dict(os.environ)
         env["SECRET_REDACT_DATA_DIR"] = str(data_dir)
@@ -165,12 +165,12 @@ def _handle_ner_action(action: str, data_dir: Path, backend: str = "auto") -> Tu
         )
         log_fh.close()
         install_pid_file.write_text(str(proc.pid), encoding="utf-8")
-        return "已开始在后台安装独立 ONNX NER 虚拟环境。", _build_state(data_dir)
+        return "Started background installation of isolated ONNX NER venv.", _build_state(data_dir)
 
     if action == "start":
         existing = _read_pid(pid_file, expected_cmd="ner_daemon.py")
         if existing is not None:
-            return f"本地 NER 守护进程已在运行 (PID {existing})。", _build_state(data_dir)
+            return f"Local NER daemon is already running (PID {existing}).", _build_state(data_dir)
         py_bin = str(venv_py) if venv_py.is_file() else sys.executable
         ner_script = SCRIPT_DIR / "ner_daemon.py"
         log_fh = open(daemon_log, "w", encoding="utf-8")
@@ -195,7 +195,7 @@ def _handle_ner_action(action: str, data_dir: Path, backend: str = "auto") -> Tu
             if check_local_model_health(cfg).get("ok"):
                 break
             time.sleep(0.2)
-        return f"已启动本地 NER 守护进程 (端口 {port})。", _build_state(data_dir)
+        return f"Started local NER daemon on port {port}.", _build_state(data_dir)
 
     if action == "stop":
         pid = _read_pid(pid_file, expected_cmd="ner_daemon.py")
@@ -213,9 +213,9 @@ def _handle_ner_action(action: str, data_dir: Path, backend: str = "auto") -> Tu
             pid_file.unlink(missing_ok=True)
         except OSError:
             pass
-        return "已停止本地 NER 守护进程。", _build_state(data_dir)
+        return "Stopped local NER daemon.", _build_state(data_dir)
 
-    return f"未知操作: {action}", _build_state(data_dir)
+    return f"Unknown action: {action}", _build_state(data_dir)
 
 
 _AUDIT_CACHE: Dict[str, Tuple[Tuple[int, int], int, int, int, int, List[Dict[str, Any]]]] = {}
