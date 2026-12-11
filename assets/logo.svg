@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="sr-grad" x1="18" y1="14" x2="110" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="sr-shine" x1="24" y1="16" x2="80" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield with ~10% outer margin -->
+  <path d="M64 14 L106 29 V61 C106 87 88 106 64 114 C40 106 22 87 22 61 V29 Z" fill="url(#sr-grad)"/>
+  <path d="M64 14 L106 29 V61 C106 87 88 106 64 114 C40 106 22 87 22 61 V29 Z" fill="url(#sr-shine)"/>
+  <path d="M64 18 L102 31.6 V61 C102 84.4 85.8 101.8 64 109.6 C42.2 101.8 26 84.4 26 61 V31.6 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+  <!-- Redaction bars + Lock glyph -->
+  <rect x="44" y="54" width="40" height="30" rx="7" fill="#FFFFFF"/>
+  <path d="M52 54 V46 C52 39.4 57.4 34 64 34 C70.6 34 76 39.4 76 46 V54" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"/>
+  <!-- Masked dots inside lock body -->
+  <circle cx="54" cy="69" r="3.4" fill="#1D4ED8"/>
+  <circle cx="64" cy="69" r="3.4" fill="#1D4ED8"/>
+  <circle cx="74" cy="69" r="3.4" fill="#1D4ED8"/>
+</svg>

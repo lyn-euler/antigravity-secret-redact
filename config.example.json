@@ -1,0 +1,36 @@
+{
+  "enabled": true,
+  "guard_user_prompt": true,
+  "block_secret_commands": true,
+  "secret_command_mode": "mask",
+  "wrap_commands": false,
+  "redact_email": false,
+  "redact_phone_cn": false,
+  "local_model_enabled": false,
+  "local_model_mode": "ner",
+  "local_model_url": "http://127.0.0.1:18421/detect",
+  "local_model_name": "",
+  "local_model_threshold": 0.8,
+  "local_model_timeout_ms": 1500,
+  "local_model_max_chars": 16000,
+  "local_model_allow_remote": false,
+  "vault_ttl_days": 30,
+  "vault_max_entries": 2000,
+  "custom_words": [
+    "internal-corp.example.com"
+  ],
+  "custom_patterns": [
+    {
+      "kind": "CORP_TOKEN",
+      "pattern": "\\bcorp_[A-Za-z0-9]{24,}\\b",
+      "group": 0
+    }
+  ],
+  "allowlist": [
+    "sk-example-not-a-real-key"
+  ],
+  "skip_paths": [
+    ".git/objects/",
+    "node_modules/"
+  ]
+}
