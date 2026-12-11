@@ -937,6 +937,18 @@ var I18N = {
     lm_running: (b, ms) => `Running · ${b} · ${ms}ms`,
     lm_starting: pid => `Starting / loading model (PID ${pid})…`,
     lm_stopped: "Not running",
+    lm_unconfigured: "Local model endpoint URL is not configured",
+    lm_connected_ner: (b, m, ms) => `Connected · ${b} (${m || "ready"}) · ${ms}ms`,
+    lm_connected_openai: ms => `Connected to OpenAI-compatible endpoint · ${ms}ms`,
+    lm_disconnected: err => `Disconnected (${err})`,
+    ev_block_secret_command: "Blocked direct shell dump of secrets/env",
+    ev_block_unknown_placeholder: "Blocked unknown or modified placeholder",
+    ev_block_user_prompt: "Blocked raw secret pasted in chat prompt",
+    ev_block_vault_read: "Blocked direct read of protected vault file",
+    ev_block_plugin_state_write: "Blocked direct write to protected plugin state file",
+    ev_block_vault_access: "Blocked shell access to protected vault/data directory",
+    ev_block_cli_abuse: "Blocked unsafe or chained CLI invocation",
+    ev_block_daemon_restore: "Blocked restoring secrets into a background daemon command",
     btn_ner_install: "Install ONNX Env", btn_ner_install_title: "Install onnxruntime + gliner into an isolated plugin venv",
     btn_ner_stop: "Stop Daemon", btn_ner_start_onnx: "Start ONNX NER", btn_ner_start_lite: "Quick Start (Heuristic)",
     btn_check_status: "Check Status", btn_test_conn: "Test Connection",
@@ -972,13 +984,13 @@ var I18N = {
   zh: {
     cat_all: "全部", cat_secret: "机密", cat_password: "密码", cat_pii: "个人信息", cat_model: "本地模型", cat_custom: "自定义",
     today: "今天", yesterday: "昨天",
-    hero_title: "没让模型看到的",
-    hero_sub: "本地文件读取在发给模型前脱敏，回写与执行时在本机自动换回原样",
+    hero_title: "已隔离的敏感信息",
+    hero_sub: "本地文件读取在发给模型前脱敏，写入与执行时在本机自动还原真值",
     btn_settings: "设置 › 脱敏规则",
     btn_pause: "暂停脱敏", btn_paused: "已暂停 · 点击开启",
     range_7: "7 天", range_30: "30 天", range_all: "全部",
     big_lbl: "处已脱敏",
-    sub_unique: "不同的值", sub_ops: "次操作", sub_restored: "处回写还原", sub_blocked: "次拦截",
+    sub_unique: "不同的值", sub_ops: "次操作", sub_restored: "处还原", sub_blocked: "次拦截",
     spark_title: (l, v) => `${l}: ${v} 处脱敏`,
     flow_redacted: n => `${n} 处脱敏`,
     flow_restored: n => `${n} 处还原`,
@@ -989,25 +1001,25 @@ var I18N = {
     flow_guard: "安全拦截", flow_blocked: n => `${n} 次阻止`,
     flow_caption: "secret-redact 在这台电脑上本地脱敏与还原",
     strip_read: n => `脱敏 ${n} 处`,
-    strip_write: n => `回写 ${n} 处`,
+    strip_write: n => `还原 ${n} 处`,
     strip_cmd: (r, b) => `还原 ${r} · 拦截 ${b}`,
     strip_chat: "聊天防呆", strip_chat_cnt: n => `拦截 ${n} 次`,
-    badge_redacted: "脱敏", badge_restored: "回写", badge_blocked: "拦截",
+    badge_redacted: "脱敏", badge_restored: "还原", badge_blocked: "拦截",
     chip_jump_title: ph => `${ph} · 点击按此值追踪`,
-    empty_ops: "当前筛选条件下暂无脱敏或回写记录。",
+    empty_ops: "当前筛选条件下暂无脱敏或还原记录。",
     restored_detail: (n, f) => `还原 ${n} 处${f ? `（字段：${f}）` : ""}`,
     tracing_one: "正在追踪单个密钥：", btn_show_all: "显示全部值",
     empty_values: "暂无匹配的脱敏值链路。",
-    state_closed: (r, s) => `已闭环 · 脱敏 ${r} → 回写 ${s}`,
+    state_closed: (r, s) => `已闭环 · 脱敏 ${r} → 还原 ${s}`,
     state_blocked: b => `触发拦截 ${b} 次`,
-    state_pending: r => `仅脱敏 ${r} 次 · 未回写`,
+    state_pending: r => `仅脱敏 ${r} 次 · 未还原`,
     default_redacted_note: "已替换为占位符发往模型",
     preview_title: "安全首尾预览",
     empty_vault: "Vault 当前为空（本地 0600 权限保存映射，绝不展示完整明文）。",
     vault_hint: "点击任意条目跳转到「按值」链路视图；此处绝不暴露完整明文。",
     btn_clear_vault: "清空 Vault 并轮换盐值",
     btn_clear_vault_confirm: "确认清空？（进行中对话需重读文件）",
-    vault_ops: (r, s) => `脱敏 ${r} · 回写 ${s}`,
+    vault_ops: (r, s) => `脱敏 ${r} · 还原 ${s}`,
     chars: n => `${n} 字符`,
     tab_ops: "按操作", tab_values: "按值", tab_vault: n => `映射库 (${n})`, tab_settings: "规则设置",
     live_title: "点击切换自动实时刷新", live_on: "实时", live_off: "已暂停刷新",
@@ -1019,6 +1031,18 @@ var I18N = {
     lm_running: (b, ms) => `运行中 · ${b} · ${ms}ms`,
     lm_starting: pid => `启动/加载模型中 (PID ${pid})…`,
     lm_stopped: "未运行",
+    lm_unconfigured: "未配置本地模型端点 URL",
+    lm_connected_ner: (b, m, ms) => `已连接 · ${b} (${m || "ready"}) · ${ms}ms`,
+    lm_connected_openai: ms => `已连接 OpenAI 兼容端点 · ${ms}ms`,
+    lm_disconnected: err => `未连接 (${err})`,
+    ev_block_secret_command: "已拦截 Shell 明文倾倒命令",
+    ev_block_unknown_placeholder: "已拦截未知或被修改的占位符",
+    ev_block_user_prompt: "已拦截聊天框中粘贴的明文密钥",
+    ev_block_vault_read: "已拦截直接读取受保护的 Vault 文件",
+    ev_block_plugin_state_write: "已拦截直接修改受保护的插件配置/状态文件",
+    ev_block_vault_access: "已拦截 Shell 访问受保护的 Vault / 数据目录",
+    ev_block_cli_abuse: "已拦截不安全或拼接的 CLI 调用",
+    ev_block_daemon_restore: "已拦截向后台守护进程还原明文密钥",
     btn_ner_install: "一键安装 ONNX 环境", btn_ner_install_title: "在插件独立目录安装 onnxruntime + gliner",
     btn_ner_stop: "停止守护进程", btn_ner_start_onnx: "一键启动 ONNX NER", btn_ner_start_lite: "快速启动 (内置轻量模式)",
     btn_check_status: "检测状态", btn_test_conn: "测试连接",
@@ -1029,7 +1053,7 @@ var I18N = {
     shell_mode_title: "Shell 敏感读取命令策略",
     shell_mode_desc: "对 cat .env / printenv / env / grep 等读取凭据的命令采取的处理方式",
     mode_mask: "自动脱敏", mode_block: "严格拦截", mode_off: "关闭",
-    tog_enabled: ["总开关（启用本地脱敏与回写）", "关闭后所有 Hook 立即放行，不修改读写"],
+    tog_enabled: ["总开关（启用本地脱敏与还原）", "关闭后所有 Hook 立即放行，不修改读写"],
     tog_prompt: ["聊天防呆拦截（PreInvocation）", "检测到聊天框误粘明文密钥时阻止发送"],
     tog_email: ["邮箱地址脱敏（PII）", "将文本中的邮箱替换为占位符"],
     tog_phone: ["中国大陆手机号脱敏（PII）", "将 11 位手机号替换为占位符"],
@@ -1037,7 +1061,7 @@ var I18N = {
     sec_words: "自定义敏感词（至少 3 字符，如内网域名、固定密码）",
     ph_word: "例如 internal.corp.local", btn_add: "添加", empty_words: "暂无自定义敏感词",
     sec_allow: "白名单（精确值或前缀，跳过脱敏）",
-    ph_allow: "例如 sk-test-fixture-", btn_add_allow: "添加", empty_allow: "暂无白名单",
+    ph_allow: "例如 sk-test-fixture-", empty_allow: "暂无白名单",
     sec_paths: "本地存储路径", path_data_dir: "数据目录:",
     loading: "正在加载 Secret Redact 面板...",
     init_fail: m => `初始化失败: ${m}`,
@@ -1052,6 +1076,24 @@ var I18N = {
     toast_allow_added: "已添加到白名单", toast_allow_removed: "已移除白名单",
   }
 };
+function fmtHealth(h) {
+  if (!h) return "";
+  if (h.status === "unconfigured") return tr("lm_unconfigured");
+  if (h.status === "connected") {
+    return h.mode === "ner"
+      ? tr("lm_connected_ner", h.backend || "ner", h.model || "ready", h.latencyMs ?? 0)
+      : tr("lm_connected_openai", h.latencyMs ?? 0);
+  }
+  if (h.status === "error") return tr("lm_disconnected", h.error || h.message || "");
+  return h.message || "";
+}
+function fmtEventDetail(ev) {
+  if (!ev) return "";
+  var k = ev.event ? "ev_" + ev.event : "";
+  var dict = I18N[srLang] || I18N.en;
+  if (k && dict[k]) return dict[k];
+  return ev.detail || "";
+}
 function tr(k) {
   var dict = I18N[srLang] || I18N.en;
   var v = dict[k] !== undefined ? dict[k] : I18N.en[k];
@@ -1257,10 +1299,11 @@ function rE(e, t) {
       let f = Pa.has(d), p = Cv(l);
       let h = Object.entries(p).map(([y, O]) => { let T = catMeta(y); return `<span class="mini-cat"><span class="cat-dot" style="background:${T.color}"></span>${Y(T.label)} ×${O}</span>`; }).join("");
       let v = l.action === "restored" ? tr("restored_detail", l.count, (l.fields || []).join(", ")) : "";
+      let det = fmtEventDetail(l);
       let $ = f ? `<div class="op-detail${d === window.__srJustOpened ? " just-opened" : ""}">
         <div class="detail-path">${Y(l.target || "-")}</div>
         ${v ? `<div class="detail-note">${Y(v)}</div>` : ""}
-        ${l.detail ? `<div class="detail-note ${l.action === "blocked" ? "err" : ""}">${Y(l.detail)}</div>` : ""}
+        ${det ? `<div class="detail-note ${l.action === "blocked" ? "err" : ""}">${Y(det)}</div>` : ""}
         ${(l.placeholders || []).length ? `<div class="chip-wrap">${l.placeholders.map(y => mk(y, r)).join("")}</div>` : ""}
       </div>` : "";
       return `<div class="op-item ${f ? "open" : ""}">
@@ -1298,7 +1341,7 @@ function iE(e, t) {
     let c = Ov(s.ph);
     let l = s.restoreOps > 0 ? `<span class="state-pill closed">${Y(tr("state_closed", s.redactOps, s.restoreOps))}</span>` : s.blockOps > 0 ? `<span class="state-pill blocked">${Y(tr("state_blocked", s.blockOps))}</span>` : `<span class="state-pill pending">${Y(tr("state_pending", s.redactOps))}</span>`;
     let d = s.evs.map((f, p) => {
-      let h = f.action === "restored" ? tr("restored_detail", f.count, (f.fields || []).join(", ")) : f.detail || tr("default_redacted_note");
+      let h = f.action === "restored" ? tr("restored_detail", f.count, (f.fields || []).join(", ")) : fmtEventDetail(f) || tr("default_redacted_note");
       return `<div class="trace-step">
         <div class="step-rail"><span class="step-node ${Y(f.action)}"></span>${p < s.evs.length - 1 ? '<span class="step-line"></span>' : ""}</div>
         <div class="step-body">
@@ -1345,7 +1388,7 @@ function aE(e) {
   let d = c.installing ? `<span class="badge redacted">${Y(tr("lm_installing"))}</span>`
     : c.running && l?.ok ? `<span class="badge restored">${Y(tr("lm_running", l.backend || "ner", l.latencyMs ?? 0))}</span>`
     : c.running ? `<span class="badge redacted">${Y(tr("lm_starting", c.pid || "-"))}</span>`
-    : l ? `<span class="badge ${l.ok ? "restored" : "blocked"}">${Y(l.message)}</span>`
+    : l ? `<span class="badge ${l.ok ? "restored" : "blocked"}">${Y(fmtHealth(l))}</span>`
     : `<span class="badge" style="background:var(--bg-subtle);color:var(--txt-2);">${Y(tr("lm_stopped"))}</span>`;
   let f = a === "ner"
     ? `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
@@ -1356,7 +1399,7 @@ function aE(e) {
       </div>
       ${c.installing && c.installLog ? `<pre style="margin:0 0 8px;padding:8px;border-radius:8px;background:var(--bg-page);border:1px solid var(--bd-1);font-family:var(--mono);font-size:11px;color:var(--txt-2);white-space:pre-wrap;max-height:110px;overflow:auto;">${Y(c.installLog)}</pre>` : ""}
       ${c.running && !l?.ok && c.daemonLog ? `<pre style="margin:0 0 8px;padding:8px;border-radius:8px;background:var(--bg-page);border:1px solid var(--bd-1);font-family:var(--mono);font-size:11px;color:var(--txt-2);white-space:pre-wrap;max-height:110px;overflow:auto;">${Y(c.daemonLog)}</pre>` : ""}`
-    : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${l ? `<span class="badge ${l.ok ? "restored" : "blocked"}">${Y(l.message)}</span>` : ""}<button class="btn" id="btn-test-lm">${Y(tr("btn_test_conn"))}</button></div>`;
+    : `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">${l ? `<span class="badge ${l.ok ? "restored" : "blocked"}">${Y(fmtHealth(l))}</span>` : ""}<button class="btn" id="btn-test-lm">${Y(tr("btn_test_conn"))}</button></div>`;
   let curMode = t.block_secret_commands === false ? "off" : (t.secret_command_mode || "mask");
   return `
     <div class="section">

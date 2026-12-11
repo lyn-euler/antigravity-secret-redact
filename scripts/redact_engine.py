@@ -1005,7 +1005,7 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
     mode = str(cfg.get("local_model_mode") or "ner").lower()
     url = str(cfg.get("local_model_url") or "").strip()
     if not url:
-        return {"ok": False, "mode": mode, "message": "Local model endpoint URL is not configured"}
+        return {"ok": False, "status": "unconfigured", "mode": mode, "message": "Local model endpoint URL is not configured"}
     allow_remote = bool(cfg.get("local_model_allow_remote", False))
     t0 = time.time()
     try:
@@ -1017,6 +1017,7 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
             ms = int((time.time() - t0) * 1000)
             return {
                 "ok": bool(data.get("ok", True)),
+                "status": "connected",
                 "mode": mode,
                 "backend": data.get("backend", "ner"),
                 "model": data.get("model", ""),
@@ -1031,6 +1032,7 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
         ms = int((time.time() - t0) * 1000)
         return {
             "ok": True,
+            "status": "connected",
             "mode": mode,
             "model": cfg.get("local_model_name", ""),
             "latencyMs": ms,
@@ -1039,7 +1041,9 @@ def check_local_model_health(cfg: Dict[str, Any]) -> Dict[str, Any]:
     except Exception as exc:
         return {
             "ok": False,
+            "status": "error",
             "mode": mode,
+            "error": str(exc),
             "message": f"Disconnected ({exc})",
         }
 
