@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test (Python ${{ matrix.python-version }} / ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.9", "3.11", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js (for dashboard JS syntax check)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Validate JSON configs & dashboard JS syntax
+        run: |
+          python3 -c '
+          import json, re, subprocess, tempfile
+          for p in ["plugin.json", "hooks.json", "mcp_config.json", "config.example.json"]:
+              with open(p, encoding="utf-8") as f:
+                  json.load(f)
+          html = open("ui/dashboard.html", encoding="utf-8").read()
+          m = re.search(r"<script>([\s\S]*?)</script>", html)
+          assert m, "Missing <script> block in ui/dashboard.html"
+          with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tmp:
+              tmp.write(m.group(1))
+              tmp_path = tmp.name
+          subprocess.run(["node", "--check", tmp_path], check=True)
+          print("Configs and dashboard JS OK")
+          '
+
+      - name: Install coverage tool
+        run: python3 -m pip install --upgrade pip coverage
+
+      - name: Run unit tests with coverage
+        run: |
+          coverage run --source=scripts -m unittest discover -s tests -v
+          coverage report -m
+          coverage xml -o coverage.xml
+
+      - name: Publish coverage summary
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        run: |
+          {
+            echo "### Test Coverage Report"
+            echo '```text'
+            coverage report -m
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage to Codecov
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.13'
+        uses: codecov/codecov-action@v5
+        with:
+          files: coverage.xml
+          fail_ci_if_error: false
