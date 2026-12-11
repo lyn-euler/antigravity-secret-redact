@@ -7,6 +7,7 @@
 **适用于 Google Antigravity 的本地双向密钥脱敏与透明还原插件**
 
 [![Google Antigravity Plugin](https://img.shields.io/badge/Google%20Antigravity-Plugin-4285F4?style=flat-square&logo=google&logoColor=white)](https://github.com/lyn-euler/antigravity-secret-redact)
+[![Release](https://img.shields.io/github/v/release/lyn-euler/antigravity-secret-redact?style=flat-square&color=0EA5E9)](https://github.com/lyn-euler/antigravity-secret-redact/releases)
 [![CI](https://img.shields.io/github/actions/workflow/status/lyn-euler/antigravity-secret-redact/ci.yml?branch=main&style=flat-square&label=CI&logo=githubactions&logoColor=white)](https://github.com/lyn-euler/antigravity-secret-redact/actions/workflows/ci.yml)
 [![Coverage](https://img.shields.io/codecov/c/github/lyn-euler/antigravity-secret-redact?style=flat-square&logo=codecov&logoColor=white)](https://codecov.io/gh/lyn-euler/antigravity-secret-redact)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)

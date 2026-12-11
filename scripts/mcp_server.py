@@ -529,7 +529,7 @@ def _handle_request(req: Dict[str, Any], data_dir: Path, html_path: Path) -> Opt
                 },
                 "serverInfo": {
                     "name": "secret-redact",
-                    "version": "0.4.0",
+                    "version": "0.1.0",
                 },
             },
         }

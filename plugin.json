@@ -1,7 +1,7 @@
 {
   "name": "secret-redact",
   "displayName": "Secret Redact",
-  "version": "0.4.0",
+  "version": "0.1.0",
   "description": "Local bidirectional secret redaction and restoration for Antigravity: masks API keys, private keys, and credentials on file reads and transparently restores real values on edits, writes, and commands.",
   "logo": "assets/logo.svg",
   "homepage": "https://github.com/lyn-euler/antigravity-secret-redact",
